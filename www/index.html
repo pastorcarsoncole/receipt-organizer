@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#123d2a" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Receipt Organizer" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <title>Receipt Organizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700;6..72,800&family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f1e8; --surface: #fffdf6; --surface2: #efe9da; --ink: #1d2a21; --dim: #55645a;
+        --line: #d9d2bd; --green: #1e5c40; --green-deep: #123d2a; --green-soft: #e3efe4;
+        --gold: #9a7414; --gold-soft: #f7ecd2; --red: #a92e24; --red-soft: #fae7e3;
+        --amber: #8a5d00; --amber-soft: #fdf0cd; --btn-ink: #ffffff; --shadow: 0 2px 10px rgba(29,42,33,.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg:#10150f; --surface:#1a211a; --surface2:#232b22; --ink:#edf2e8; --dim:#a9b8a6; --line:#37422f;
+          --green:#4caf7d; --green-deep:#2c7a52; --green-soft:#1d2f24; --gold:#d9ab3c; --gold-soft:#33290f;
+          --red:#f0857a; --red-soft:#3a1f1c; --amber:#eec25e; --amber-soft:#38300f; --btn-ink:#0d130e; --shadow:0 2px 10px rgba(0,0,0,.4); }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1.06rem; line-height: 1.5; }
+      h1, h2, h3, .serif { font-family: "Newsreader", Georgia, "Times New Roman", serif; }
+      h1 { font-size: 2rem; margin: 0; line-height: 1.15; font-weight: 800; }
+      h2 { font-size: 1.55rem; margin: 0 0 .4rem; line-height: 1.2; font-weight: 700; }
+      h3 { font-size: 1.25rem; margin: 0 0 .3rem; line-height: 1.25; font-weight: 700; }
+      p { margin: .35rem 0; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px 130px; }
+      .dim { color: var(--dim); } .small { font-size: .92rem; }
+      .big-num { font-size: 1.9rem; font-weight: 800; font-family: "Newsreader", Georgia, serif; line-height: 1.1; }
+      header.top { background: var(--green-deep); color: #f3efe2; padding: 20px 16px 16px; }
+      @media (prefers-color-scheme: dark) { header.top { background: #0d2417; } }
+      header.top .wrap { padding-bottom: 0; } header.top h1 { color: #fdfaf0; }
+      .purpose { font-family: "Newsreader", Georgia, serif; font-style: italic; font-size: 1.2rem; color: #e8cf8f; margin-top: 2px; }
+      .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 18px; margin: 14px 0; box-shadow: var(--shadow); }
+      .card.gold { border-color: var(--gold); background: var(--gold-soft); }
+      .card.green { border-color: var(--green); background: var(--green-soft); }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+      .tip { background: var(--gold-soft); border: 1.5px dashed var(--gold); border-radius: 14px; padding: 12px 14px; margin: 12px 0; font-size: 1rem; }
+      .tip strong { color: var(--gold); }
+      button { min-height: 56px; font: inherit; font-weight: 700; cursor: pointer; border-radius: 12px; border: 2px solid var(--green); background: var(--green); color: var(--btn-ink); padding: 12px 20px; font-size: 1.05rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+      button.plain { background: var(--surface); color: var(--ink); border-color: var(--line); }
+      button.goldb { background: var(--gold); border-color: var(--gold); color: #fff; }
+      button.danger { background: var(--surface); color: var(--red); border-color: var(--red); }
+      button.wide { width: 100%; }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+      .btn-row > * { flex: 1 1 180px; }
+      label.f { display: block; font-weight: 700; margin: 14px 0 6px; }
+      input[type="text"], input[type="search"], select { width: 100%; min-height: 56px; font: inherit; font-size: 1.05rem; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); }
+      .picbar { height: 26px; border-radius: 10px; background: var(--surface2); border: 1.5px solid var(--line); overflow: hidden; margin: 4px 0; }
+      .picbar > div { height: 100%; background: var(--green); border-radius: 10px; }
+      .chartrow { display: block; width: 100%; text-align: left; background: none; border: none; padding: 10px 2px; min-height: 56px; cursor: pointer; color: var(--ink); }
+      .chartrow .rname { font-weight: 700; font-size: 1.08rem; display: flex; justify-content: space-between; gap: 10px; }
+      .chartrow .rtax { color: var(--dim); font-size: .9rem; font-weight: 600; }
+      .entry-row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: baseline; width: 100%; background: none; border-top: none; border-left: none; border-right: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+      .entry-row:last-child { border-bottom: none; }
+      .tagchip { display: inline-block; background: var(--gold-soft); border: 1px solid var(--gold); color: var(--amber); border-radius: 999px; padding: 1px 10px; font-size: .82rem; font-weight: 700; margin-left: 6px; }
+      .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+      .choice-grid button { min-height: 56px; background: var(--surface); color: var(--ink); border-color: var(--line); }
+      .choice-grid button.sel { background: var(--green); border-color: var(--green); color: var(--btn-ink); }
+      .overlay { position: fixed; inset: 0; background: rgba(10,16,11,.62); display: none; align-items: flex-end; justify-content: center; z-index: 90; padding: 12px; }
+      .overlay.open { display: flex; }
+      .sheet { background: var(--surface); color: var(--ink); border-radius: 20px; max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 24px 20px; border: 2px solid var(--gold); }
+      .sheet img.receipt { width: 100%; border-radius: 12px; border: 1.5px solid var(--line); }
+      .screen { display: none; } .screen.active { display: block; }
+      .hidden { display: none !important; }
+      .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 118px; z-index: 99; background: var(--green-deep); color: #fdfaf0; padding: 14px 22px; border-radius: 24px; font-weight: 700; box-shadow: var(--shadow); display: none; max-width: 92vw; text-align: center; }
+      .toast.show { display: block; }
+      /* the snap bar — the camera road, always under the thumb */
+      .snapbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--surface); border-top: 2px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .snapbar .side { flex: 1 1 0; min-height: 56px; }
+      .shutter { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--green); border: 5px solid var(--gold); color: #fff; font-size: 2rem; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; min-height: 84px; }
+      .shutter:active { transform: scale(.96); }
+      .yearbar { display: flex; gap: 10px; align-items: stretch; margin: 14px 0; }
+      .yearbar .yname { flex: 1; display: flex; align-items: center; justify-content: center; font-family: "Newsreader", Georgia, serif; font-weight: 700; font-size: 1.3rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; min-height: 56px; }
+      pre.stmt { white-space: pre-wrap; font: inherit; font-size: .98rem; background: var(--surface2); border-radius: 12px; padding: 14px; }
+      .busy { text-align: center; padding: 26px 10px; font-size: 1.15rem; font-weight: 700; }
+      .huge-btn { min-height: 76px; font-size: 1.25rem; width: 100%; margin: 8px 0; }
+      textarea.copybox { width: 100%; min-height: 150px; font: inherit; font-size: 1.05rem; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <h1>Receipt Organizer</h1>
+        <p class="purpose">Snap it. Sorted. Throw the paper away.</p>
+      </div>
+    </header>
+
+    <main class="wrap" id="app">
+      <section class="screen" id="scr-home"></section>
+      <section class="screen" id="scr-column"></section>
+      <section class="screen" id="scr-statement"></section>
+      <section class="screen" id="scr-settings"></section>
+    </main>
+
+    <div class="snapbar no-print">
+      <button class="plain side" id="btnStatement">Tax statement</button>
+      <button class="shutter" id="btnSnap" aria-label="Snap a receipt">&#128247;</button>
+      <button class="plain side" id="btnSettings" aria-label="Settings">&#9881;&#65038;</button>
+    </div>
+
+    <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="assets/vendor/tesseract/tesseract.min.js"></script>
+    <script>
+      "use strict";
+      /* ============================================================================
+   THE RECEIPT ENGINE — shared by Receipt Organizer and The Good Steward
+   (Carson's money family, Dec 24, 2026: one engine, two doors).
+
+   Job: a receipt photo's OCR text goes in; a filed receipt comes out —
+   store, date, total, GST/HST read off the paper, and a tax column chosen
+   by the app itself. No review pile. If the app has never seen the store,
+   the receipt still files (under Other) and the app asks ONCE, with big
+   buttons; the answer is remembered for that store forever.
+
+   Pure functions, no DOM, no storage — the apps own their state and hand
+   the engine a plain store-memory object: { merchantKey: categoryId }.
+   Money is always integer cents, always CAD.
+   ============================================================================ */
+(function (root) {
+  "use strict";
+
+  /* ---------- money & dates (same rules as The Good Steward) ---------- */
+  function amountCents(str) {
+    if (str == null) return 0;
+    var n = parseFloat(String(str).replace(/[^0-9.\-]/g, ""));
+    if (isNaN(n)) return 0;
+    return Math.round(n * 100);
+  }
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function parseDate(s) {
+    if (!s) return null;
+    var str = String(s);
+    function iso(y, mo, d) {
+      y = Number(y); mo = Number(mo); d = Number(d);
+      if (!y || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      if (y < 100) y += 2000;
+      return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    }
+    var m = str.match(/(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/);
+    if (m) { var r0 = iso(m[1], m[2], m[3]); if (r0) return r0; }
+    /* month-name forms: scan EVERY match, not just the first — the
+       first word-then-number pair in OCR text is usually a product
+       ("WIDGET 42"), not the date */
+    /* month-name forms. The month must be a real month name and the
+       day a real day (1-31) right inside the pattern, so a stray
+       number in front of a month word can never swallow it. The
+       month-first scan runs first — it is the common receipt form,
+       and it keeps a day-first scan from stealing its month — and
+       both scans skip every non-date pairing and keep looking. */
+    var MON = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*";
+    var reMD = new RegExp("(" + MON + ")\\.?[\\s\\-]+(3[01]|[12]\\d|0?[1-9])(?:st|nd|rd|th)?(?:[\\s,\\-]+(\\d{4}))?", "gi");
+    while ((m = reMD.exec(str)) !== null) {
+      /* a "day" immediately followed by another digit is the head of
+         a longer number — a year wearing the day's clothes ("Dec 2026") */
+      if (/\d/.test(str.charAt(reMD.lastIndex))) { reMD.lastIndex = m.index + m[1].length; continue; }
+      var mo2 = MONTHS[m[1].slice(0, 3).toLowerCase()];
+      if (!mo2) continue;
+      var r2 = iso(m[3] || new Date().getFullYear(), mo2, m[2]);
+      if (r2) return r2;
+    }
+    var reDM = new RegExp("(3[01]|[12]\\d|0?[1-9])(?:st|nd|rd|th)?[\\s\\-]+(" + MON + ")\\.?(?:[\\s,\\-]+(\\d{4}))?", "gi");
+    while ((m = reDM.exec(str)) !== null) {
+      /* a month immediately followed by another small number belongs
+         to a month-first date ("...15\nDec 14, 2026"), not this one */
+      if (!m[3] && /^[\s,]+\d{1,2}(?!\d)/.test(str.slice(reDM.lastIndex))) { reDM.lastIndex = m.index + m[1].length; continue; }
+      var mo1 = MONTHS[m[2].slice(0, 3).toLowerCase()];
+      if (!mo1) continue;
+      var r1 = iso(m[3] || new Date().getFullYear(), mo1, m[1]);
+      if (r1) return r1;
+    }
+    var reNum = /(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/g;
+    while ((m = reNum.exec(str)) !== null) {
+      var a = Number(m[1]), b = Number(m[2]), r3 = null;
+      if (a >= 1 && a <= 12) r3 = iso(m[3], a, b);          /* month first: 12/23/2026 */
+      if (!r3 && b >= 1 && b <= 12) r3 = iso(m[3], b, a);   /* day first: 23/12/2026 */
+      if (r3) return r3;
+    }
+    return null;
+  }
+  function merchantKey(desc) {
+    return String(desc || "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 3).join(" ");
+  }
+
+  /* ---------- the tax columns (CRA-mapped) ----------
+     cra: the return line the column feeds, or "" when it is a living cost
+     with no line of its own (it still belongs on the statement).         */
+  var TAX_CATEGORIES = [
+    { id: "giving",    name: "Church & Ministry",   cra: "Donations — T1 line 34900",            keys: /church|ministry|ministries|victory|tithe|offering|mission/i },
+    { id: "donations", name: "Donations & Gifts",   cra: "Donations — T1 line 34900",            keys: /charit|donation|red cross|salvation army|food bank|united way|samaritan|world vision|compassion/i },
+    { id: "vehicle",   name: "Vehicle & Fuel",      cra: "Motor vehicle — T2125 line 9281",      keys: /petro|esso|shell|husky|fas gas|mobil|centex|gas bar|fuel|canadian tire|midas|mechanic|tire|car wash|auto parts|oil change|parking|registry/i },
+    { id: "meals",     name: "Meals & Restaurants", cra: "Meals & entertainment — T2125 line 8523 (50%)", keys: /restaurant|pizza|burger|coffee|tim hortons|starbucks|mcdonald|cafe|diner|bakery|subway|wendy|kfc|popeyes|a & w|booster juice|taco|edo japan|chopped leaf|pho\b/i },
+    { id: "groceries", name: "Groceries",           cra: "",                                     keys: /grocery|supermarket|loblaws|sobeys|no frills|freshco|food basics|superstore|safeway|save on foods|freson|co-op|coop|food mart|giant tiger|butcher|wholesale|yig\b/i },
+    { id: "household", name: "Household",           cra: "",                                     keys: /household|cleaning suppl|laundry|detergent|paper towel|toilet paper|dish soap/i },
+    { id: "supplies",  name: "Supplies",            cra: "Supplies — T2125 line 8811",            keys: /staples|dollarama|dollar tree|supply|supplies/i },
+    { id: "office",    name: "Office",              cra: "Office expenses — T2125 line 8810",     keys: /office|printing|post office|canada post|stamps/i },
+    { id: "home",      name: "Home & Repairs",      cra: "Repairs — T2125 line 8963 · Home office — line 9945", keys: /home depot|lowe|rona|hardware|ikea|plywood|lumber|plumb|electric|repair/i },
+    { id: "utilities", name: "Utilities & Phone",   cra: "Utilities — T2125 line 9220",           keys: /epcor|atco|enmax|direct energy|hydro|utilit|sewer|telus|rogers|bell|shaw|fido|koodo|virgin|mobility|internet/i },
+    { id: "insurance", name: "Insurance",           cra: "Insurance — T2125 line 8690",           keys: /insurance|ins\.|blue cross|manulife|sun life|wawanesa|intact|co-operators|western financial/i },
+    { id: "professional", name: "Professional Fees", cra: "Professional fees — T2125 line 8862",  keys: /lawyer|legal|account|notary|consult/i },
+    { id: "travel",    name: "Travel",              cra: "Travel — T2125 line 9200",              keys: /westjet|air canada|airbnb|expedia|hotel|motel|suites|travel/i },
+    { id: "medical",   name: "Medical",             cra: "Medical expenses — T1 line 33099",      keys: /pharmacy|pharmasave|shoppers drug|rexall|drug mart|lawtons|dentist|clinic|medical|optom|physio/i },
+    { id: "childcare", name: "Child Care",          cra: "Child care — T1 line 21400",            keys: /daycare|child care|day care|preschool/i },
+    { id: "clothing",  name: "Clothing",            cra: "",                                     keys: /winners|marshalls|clothing|shoe|apparel|old navy|gap|h&m|value village/i },
+    { id: "pets",      name: "Pet Care",            cra: "",                                     keys: /pet valu|petsmart|petco|veterinary|vet clinic/i },
+    { id: "fun",       name: "Fun & Family",        cra: "",                                     keys: /cinema|theatre|movie|bowling|golf|recreation|toy|wonderland/i },
+    { id: "other",     name: "Other",               cra: "Other expenses — T2125 line 9270",      keys: /$^/ }
+  ];
+  function categoryById(id) {
+    for (var i = 0; i < TAX_CATEGORIES.length; i++) if (TAX_CATEGORIES[i].id === id) return TAX_CATEGORIES[i];
+    return TAX_CATEGORIES[TAX_CATEGORIES.length - 1];
+  }
+
+  /* ---------- reading a receipt ----------
+     OCR text in. Out: { store, date, subtotal, gst, hst, pst, qst, tax,
+     total } — all money in cents, date YYYY-MM-DD or null.
+     Tax rules: labelled tax lines win (GST / TPS, HST, PST, QST / TVQ).
+     No labels but a subtotal and a bigger total → the difference is tax.
+     A line that says "TOTAL TAX" or "TAX" alone fills `tax` and is also
+     counted inside gst when nothing better exists, so the statement's
+     "tax paid" is never understated.                                    */
+  /* money candidates on a line. A candidate buried inside a longer
+     digit run is NOT money — it is a fragment of a phone number, a
+     card number, a loyalty number (780.349.3547 must never read as
+     $349.35). A real amount stands alone: no digit on either side,
+     and no separator-with-a-digit beyond it either. */
+  function moneyCandidates(line) {
+    var s = String(line), out = [], re = /(\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})/g, m;
+    while ((m = re.exec(s)) !== null) {
+      var start = m.index, end = start + m[0].length;
+      var before = start > 0 ? s.charAt(start - 1) : "";
+      var before2 = start > 1 ? s.charAt(start - 2) : "";
+      var after = end < s.length ? s.charAt(end) : "";
+      var after2 = end + 1 < s.length ? s.charAt(end + 1) : "";
+      if (/\d/.test(before) || /\d/.test(after)) continue;
+      if ((before === "." || before === "-" || before === ",") && /\d/.test(before2)) continue;
+      if ((after === "." || after === "-" || after === ",") && /\d/.test(after2)) continue;
+      out.push(amountCents(m[0]));
+    }
+    return out;
+  }
+  function moneyOnLine(line) {
+    var c = moneyCandidates(line);
+    return c.length ? c[c.length - 1] : 0;
+  }
+
+  /* ---------- known Canadian stores ----------
+     OCR garbles letterheads ("CIANT EE" for Giant Tiger, a phone line
+     for Sobeys). A confident match against this list beats whatever
+     the reader made of the name — and carries the store's usual
+     column with it. Matching is token-based: exact consecutive words
+     win; otherwise a small edit distance per word (the reader's usual
+     one-or-two-letter garble), with earlier-in-the-text scoring
+     higher because the store's name lives at the top of the paper. */
+  var RETAILERS = [
+    { name: "Sobeys",                  cat: "groceries", needles: ["SOBEYS"] },
+    { name: "Giant Tiger",             cat: "household", needles: ["GIANT TIGER", "GIANT"] },
+    { name: "Walmart",                 cat: "household", needles: ["WALMART", "WAL MART"] },
+    { name: "Canadian Tire",           cat: "vehicle",   needles: ["CANADIAN TIRE"] },
+    { name: "Shoppers Drug Mart",      cat: "medical",   needles: ["SHOPPERS DRUG MART", "SHOPPERS"] },
+    { name: "Tim Hortons",             cat: "meals",     needles: ["TIM HORTONS", "TIMHORTONS"] },
+    { name: "Esso",                    cat: "vehicle",   needles: ["ESSO"] },
+    { name: "Shell",                   cat: "vehicle",   needles: ["SHELL"] },
+    { name: "Fas Gas",                 cat: "vehicle",   needles: ["FAS GAS", "FASGAS"] },
+    { name: "Independent",             cat: "groceries", needles: ["INDEPENDENT"] },
+    { name: "Freson Bros.",            cat: "groceries", needles: ["FRESON BROS", "FRESON"] },
+    { name: "Home Hardware",           cat: "home",      needles: ["HOME HARDWARE"] },
+    { name: "Staples",                 cat: "supplies",  needles: ["STAPLES"] },
+    { name: "Dollarama",               cat: "household", needles: ["DOLLARAMA"] },
+    { name: "Costco",                  cat: "groceries", needles: ["COSTCO"] },
+    { name: "Real Canadian Superstore", cat: "groceries", needles: ["REAL CANADIAN SUPERSTORE", "SUPERSTORE"] },
+    { name: "Safeway",                 cat: "groceries", needles: ["SAFEWAY"] },
+    { name: "Co-op",                   cat: "groceries", needles: ["CO OP"] },
+    { name: "Petro-Canada",            cat: "vehicle",   needles: ["PETRO CANADA", "PETROCANADA"] },
+    { name: "McDonald's",              cat: "meals",     needles: ["MCDONALD", "MCDONALDS"] },
+    { name: "Subway",                  cat: "meals",     needles: ["SUBWAY"] },
+    { name: "Boston Pizza",            cat: "meals",     needles: ["BOSTON PIZZA"] },
+    { name: "Mark's",                  cat: "clothing",  needles: ["MARKS"] },
+    { name: "Winners",                 cat: "clothing",  needles: ["WINNERS"] },
+    { name: "Best Buy",                cat: null,        needles: ["BEST BUY"] },
+    { name: "The Brick",               cat: "home",      needles: ["THE BRICK"] },
+    { name: "Leon's",                  cat: "home",      needles: ["LEONS"] }
+  ];
+  function lev(a, b) {
+    if (a === b) return 0;
+    var m = a.length, n = b.length, i, j;
+    if (!m) return n; if (!n) return m;
+    var prev = [], cur = [];
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+  function wordTol(w) { return w.length <= 3 ? 0 : w.length <= 6 ? 1 : w.length <= 9 ? 2 : 1; }
+  function matchRetailer(text) {
+    var raw = String(text || "").toUpperCase();
+    var tokens = raw.replace(/[^A-Z0-9]+/g, " ").split(/\s+/).filter(function (t) { return t.length > 0; });
+    if (!tokens.length) return null;
+    var best = null;
+    function consider(name, cat, score) { if (!best || score > best.score) best = { name: name, cat: cat, score: score }; }
+    /* A&W: the & is punctuation to the tokenizer, so it is matched on
+       the raw head of the receipt only — a can of A&W root beer deep
+       in a grocery list must not rename the store */
+    if (/A\s?&\s?W/.test(raw.slice(0, 400))) consider("A&W", "meals", 95);
+    RETAILERS.forEach(function (rt) {
+      rt.needles.forEach(function (nd) {
+        var words = nd.split(" ");
+        var joinedLen = nd.replace(/ /g, "").length;
+        for (var i = 0; i + words.length <= tokens.length; i++) {
+          var ok = true, dist = 0;
+          for (var j = 0; j < words.length; j++) {
+            if (tokens[i + j] === words[j]) continue;
+            var d = lev(tokens[i + j], words[j]);
+            if (d > wordTol(words[j])) { ok = false; break; }
+            dist += d;
+          }
+          if (!ok) continue;
+          var pos = Math.min(i, 25);
+          if (dist === 0) consider(rt.name, rt.cat, 90 + joinedLen - pos);
+          else if (joinedLen >= 4) consider(rt.name, rt.cat, 70 - dist * 6 + joinedLen - pos);
+        }
+      });
+    });
+    return best;
+  }
+  function parseReceiptText(text) {
+    var lines = String(text || "").split(/\n+/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(function (s) { return s.length > 1; });
+    if (!lines.length) return null;
+    var r = { store: "", date: null, subtotal: 0, gst: 0, hst: 0, pst: 0, qst: 0, tax: 0, total: 0, storeCategory: null };
+    /* the printed date: receipts stamp it beside the time, so a line
+       carrying a time is the first place to look; the whole text is
+       the second. Today is only ever the app's fallback, never the
+       reader's first answer. */
+    for (var di = 0; di < lines.length; di++) {
+      if (!/\d{1,2}:\d{2}/.test(lines[di])) continue;
+      var dc = parseDate(lines[di]);
+      if (dc) { r.date = dc; break; }
+    }
+    if (!r.date) r.date = parseDate(text);
+    var taxLines = { gst: [], hst: [], pst: [], qst: [], tax: [] };
+    var totalCandidates = [];
+    lines.forEach(function (ln) {
+      var low = ln.toLowerCase();
+      var amt = moneyOnLine(ln);
+      if (!amt) return;
+      if (/sub\s*-?\s*total|sous-total/.test(low)) { if (amt > r.subtotal) r.subtotal = amt; return; }
+      if (/\bgst\b|\btps\b/.test(low) && !/hst/.test(low)) { taxLines.gst.push(amt); return; }
+      if (/\bhst\b/.test(low)) { taxLines.hst.push(amt); return; }
+      if (/\bqst\b|\btvq\b/.test(low)) { taxLines.qst.push(amt); return; }
+      if (/\bpst\b|\brst\b/.test(low)) { taxLines.pst.push(amt); return; }
+      if (/total\s*tax|tax\s*total|^tax\b|taxes/.test(low)) { taxLines.tax.push(amt); return; }
+      /* "Your Total Savings $17.60" is not the bill — a savings line
+         never wears the total's clothes */
+      if (/saving|you saved/.test(low)) return;
+      if (/\btotal\b|amount due|balance due/.test(low)) { totalCandidates.push(amt); }
+    });
+    /* the tax comes ONLY from lines labelled as tax. The same tax
+       line printed twice (a summary block repeats it) is still one
+       tax: identical amounts count once, different ones add up. */
+    function bucketTotal(a) {
+      if (!a.length) return 0;
+      var same = true, sum = 0;
+      a.forEach(function (v) { sum += v; if (v !== a[0]) same = false; });
+      return same ? a[0] : sum;
+    }
+    r.gst = bucketTotal(taxLines.gst); r.hst = bucketTotal(taxLines.hst);
+    r.pst = bucketTotal(taxLines.pst); r.qst = bucketTotal(taxLines.qst);
+    r.tax = bucketTotal(taxLines.tax);
+    var labelled = r.gst + r.hst + r.pst + r.qst + r.tax;
+    /* the total: the amount printed on the line labelled TOTAL (or
+       TOTAL SALE / AMOUNT DUE / BALANCE DUE) wins. When a subtotal
+       and a tax line were both read, the right total sits at
+       subtotal + tax — pick the candidate closest to it. With no
+       cross-check available, the biggest TOTAL-line amount stands.
+       Phone fragments can never be candidates at all (moneyOnLine
+       refuses amounts buried in longer digit runs). */
+    if (totalCandidates.length) {
+      var expected = (r.subtotal && labelled) ? r.subtotal + labelled : 0;
+      var pick = totalCandidates[0];
+      if (expected) {
+        var bd = Infinity;
+        totalCandidates.forEach(function (a) { var d = Math.abs(a - expected); if (d < bd) { bd = d; pick = a; } });
+      } else {
+        totalCandidates.forEach(function (a) { if (a > pick) pick = a; });
+      }
+      r.total = pick;
+    }
+    if (!r.total) lines.forEach(function (ln) { if (/saving|you saved/i.test(ln)) return; var a = moneyOnLine(ln); if (a > r.total) r.total = a; });
+    if (!r.total) return null;
+    if (!labelled && r.subtotal && r.total > r.subtotal && (r.total - r.subtotal) < r.subtotal * 0.35) {
+      r.tax = r.total - r.subtotal; labelled = r.tax;
+    }
+    if (!r.subtotal && labelled) r.subtotal = r.total - labelled;
+    r.taxTotal = labelled;
+    /* store: a confident match against the known Canadian stores
+       beats whatever the reader made of the letterhead — and
+       carries the store's usual column with it */
+    var rm = matchRetailer(text);
+    if (rm) { r.store = rm.name; if (rm.cat) r.storeCategory = rm.cat; }
+    /* otherwise: the first line that reads like a name, not paperwork
+       and not an address (addresses start with a street number, and
+       a line carrying a long digit run is a phone line, not a name) */
+    if (!r.store) {
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i];
+        if (/^\d/.test(l)) continue;
+        if (/\d{4,}/.test(l)) continue;
+        if (/[A-Za-z]{3,}/.test(l) && !/receipt|invoice|tel\b|phone|www\.|http|thank|welcome|gst\b|hst\b|tax\b|total|change|cash|visa|mastercard|debit|approved/i.test(l)) { r.store = l.replace(/[^A-Za-z0-9 &.'\-]/g, "").trim(); break; }
+      }
+    }
+    if (!r.store) r.store = "Receipt";
+    return r;
+  }
+
+  /* ---------- filing it ----------
+     memory: { merchantKey: categoryId } — stores the app has learned.
+     Returns { categoryId, how, ask } — how is "learned" (the store is
+     known), "keyword" (the net caught it), or "other" (filed under
+     Other, and `ask` carries up to 3 suggested columns for the one
+     question the app may ask about this store).                        */
+  function categorize(store, memory, extraText) {
+    var k = merchantKey(store);
+    if (memory && k && memory[k] && categoryById(memory[k]).id === memory[k]) {
+      return { categoryId: memory[k], how: "learned", ask: null };
+    }
+    var hay = (store || "") + " " + (extraText || "");
+    for (var i = 0; i < TAX_CATEGORIES.length; i++) {
+      var c = TAX_CATEGORIES[i];
+      if (c.id !== "other" && c.keys.test(hay)) return { categoryId: c.id, how: "keyword", ask: null };
+    }
+    return { categoryId: "other", how: "other", ask: suggestFor(store, hay) };
+  }
+  /* suggestions for the ask-once card: keyword near-misses by word parts,
+     then the columns people most often mean. Never more than 3. */
+  function suggestFor(store, hay) {
+    var words = String(hay || "").toLowerCase().split(/[^a-z]+/).filter(function (w) { return w.length > 3; });
+    var scored = [];
+    TAX_CATEGORIES.forEach(function (c) {
+      if (c.id === "other") return;
+      var src = (c.name + " " + String(c.keys)).toLowerCase(), s = 0;
+      words.forEach(function (w) { if (src.indexOf(w) >= 0) s++; });
+      if (s) scored.push({ id: c.id, s: s });
+    });
+    scored.sort(function (a, b) { return b.s - a.s; });
+    var out = scored.slice(0, 3).map(function (x) { return x.id; });
+    ["groceries", "vehicle", "home"].forEach(function (id) { if (out.length < 3 && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+
+  /* ---------- the tax statement ----------
+     receipts: [{ date, store, total, taxTotal, categoryId }]
+     Returns printable lines (one page at 46 lines) + totals.          */
+  function moneyStr(cents) {
+    var v = (Number(cents) || 0) / 100;
+    return "$" + v.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function buildStatement(year, receipts, title, noun) {
+    noun = noun || "receipt"; /* Good Steward passes "charge" — its lines
+      come from statements as well as receipts, and the statement must
+      never call a charge a receipt */
+    var inYear = (receipts || []).filter(function (r) { return r.date && r.date.slice(0, 4) === String(year); });
+    var byCat = {};
+    inYear.forEach(function (r) {
+      var c = byCat[r.categoryId] || (byCat[r.categoryId] = { total: 0, tax: 0, n: 0 });
+      c.total += r.total || 0; c.tax += r.taxTotal || 0; c.n++;
+    });
+    var L = [];
+    L.push(title || "Receipt Organizer");
+    L.push("Tax Statement - " + year);
+    L.push("For your tax return, or for your accountant");
+    L.push("");
+    var grand = 0, grandTax = 0;
+    TAX_CATEGORIES.forEach(function (c) {
+      var t = byCat[c.id]; if (!t) return;
+      grand += t.total; grandTax += t.tax;
+      L.push(c.name + (c.cra ? "  (" + c.cra + ")" : ""));
+      L.push("  " + moneyStr(t.total) + "  -  tax paid " + moneyStr(t.tax) + "  -  " + t.n + " " + noun + (t.n === 1 ? "" : "s"));
+    });
+    if (!inYear.length) L.push("No " + noun + "s filed for " + year + " yet.");
+    L.push("");
+    L.push("TOTAL SPENT:  " + moneyStr(grand));
+    L.push("TOTAL GST/HST PAID:  " + moneyStr(grandTax));
+    L.push(noun.toUpperCase() + "S FILED:  " + inYear.length);
+    L.push("");
+    L.push("Made on this device. Nothing was sent anywhere.");
+    return { lines: L, total: grand, tax: grandTax, count: inYear.length, byCat: byCat };
+  }
+
+  var api = {
+    TAX_CATEGORIES: TAX_CATEGORIES,
+    categoryById: categoryById,
+    parseReceiptText: parseReceiptText,
+    parseDate: parseDate,
+    matchRetailer: matchRetailer,
+    categorize: categorize,
+    merchantKey: merchantKey,
+    buildStatement: buildStatement,
+    moneyStr: moneyStr,
+    amountCents: amountCents
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.ReceiptEngine = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+      /* ============ state (this device only) ============ */
+      var LS_KEY = "receipt-organizer-v1";
+      var memFallback = null;
+      function defaultState() {
+        return { receipts: [], memory: {}, asked: {}, filing: "both", tipsOn: true, throwTipSeen: false, year: new Date().getFullYear() };
+      }
+      var hadSavedState = false;
+      try { hadSavedState = !!localStorage.getItem(LS_KEY); } catch (e) { hadSavedState = false; }
+      var S;
+      try { S = JSON.parse(localStorage.getItem(LS_KEY) || "null") || defaultState(); }
+      catch (e) { S = memFallback || defaultState(); }
+      if (!S.receipts) S = defaultState();
+      /* the year on screen follows the receipts on file: it opens on
+         the year of the most recent receipt, so a receipt filed in
+         December is never hidden behind the wrong year's heading. A
+         phone with no receipts yet opens on the current year. */
+      S.year = mostRecentYear() || new Date().getFullYear();
+      function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { memFallback = S; } }
+      var uidC = 1;
+      function uid(p) { return p + "-" + Date.now().toString(36) + "-" + (uidC++); }
+      function $(id) { return document.getElementById(id); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+      function money(c) { return ReceiptEngine.moneyStr(c); }
+      function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 2800); }
+      function tipBox(text) { if (!S.tipsOn) return ""; return '<div class="tip"><strong>Tip:</strong> ' + text + "</div>"; }
+      function openSheet(html) { $("toast").classList.remove("show"); $("sheet").innerHTML = html; $("overlay").classList.add("open"); }
+      function closeSheet() { $("overlay").classList.remove("open"); }
+      $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay")) closeSheet(); });
+
+      var currentScreen = "home";
+      var openCategoryId = null;
+      function go(name) {
+        currentScreen = name;
+        Array.prototype.forEach.call(document.querySelectorAll(".screen"), function (s) { s.classList.remove("active"); });
+        $("scr-" + name).classList.add("active");
+        RENDER[name]();
+        window.scrollTo(0, 0);
+      }
+
+      function yearReceipts() { return S.receipts.filter(function (r) { return r.date && r.date.slice(0, 4) === String(S.year); }); }
+      /* the year of the newest receipt on file, any year — the year
+         the home screen and the tax statement open on */
+      function mostRecentYear() {
+        var best = null;
+        S.receipts.forEach(function (r) { if (r.date && (!best || r.date > best)) best = r.date; });
+        return best ? Number(best.slice(0, 4)) : null;
+      }
+
+      /* ============ HOME — the year on one screen, a chart, never a list ============ */
+      function renderHome() {
+        var rs = yearReceipts();
+        var total = 0, tax = 0;
+        var byCat = {};
+        rs.forEach(function (r) { total += r.total; tax += r.taxTotal; var c = byCat[r.categoryId] || (byCat[r.categoryId] = { total: 0, tax: 0, n: 0 }); c.total += r.total; c.tax += r.taxTotal; c.n++; });
+        var html = "<h2>Your " + S.year + " receipts</h2>";
+        html += '<div class="yearbar"><button class="plain" onclick="shiftHomeYear(-1)" aria-label="Year before">&#8592;</button><div class="yname">' + S.year + '</div><button class="plain" onclick="shiftHomeYear(1)" aria-label="Year after">&#8594;</button></div>';
+        if (!S.receipts.length) {
+          /* "No receipts yet" is only ever true when there are no
+             receipts in ANY year — a filed receipt is never hidden
+             behind the wrong year's heading */
+          html += '<div class="card gold"><h3>No receipts yet</h3><p>Tap the big camera button below and snap your first receipt. The app reads it, sorts it for taxes, and keeps the picture safe — the paper can go in the trash.</p></div>';
+        } else if (!rs.length) {
+          html += '<div class="card gold"><h3>Nothing filed for ' + S.year + ' yet</h3><p>Your receipts from other years are safe — tap the arrows above to see them.</p></div>';
+        } else {
+          html += '<div class="grid2">' +
+            '<div class="card"><p class="dim">Spent</p><p class="big-num">' + money(total) + "</p></div>" +
+            '<div class="card"><p class="dim">GST / HST paid</p><p class="big-num">' + money(tax) + "</p></div></div>";
+          html += '<div class="card"><h3>Where it went — tap a column to see its receipts</h3>';
+          var cats = ReceiptEngine.TAX_CATEGORIES.filter(function (c) { return byCat[c.id]; })
+            .sort(function (a, b) { return byCat[b.id].total - byCat[a.id].total; });
+          var max = cats.length ? byCat[cats[0].id].total : 1;
+          cats.forEach(function (c) {
+            var t = byCat[c.id];
+            html += '<button class="chartrow" onclick="openColumn(\'' + c.id + '\')"><span class="rname"><span>' + esc(c.name) + '</span><span>' + money(t.total) + '</span></span>' +
+              '<span class="picbar"><div style="width:' + Math.max(4, Math.round(t.total / max * 100)) + '%"></div></span>' +
+              '<span class="rtax">tax paid ' + money(t.tax) + " · " + t.n + " receipt" + (t.n === 1 ? "" : "s") + "</span></button>";
+          });
+          html += "</div>";
+          html += '<label class="f" for="q">Find a store</label><input type="search" id="q" placeholder="Start typing a store name\u2026" oninput="renderSearch(this.value)" /><div id="searchOut"></div>';
+        }
+        if (S.tipsOn && !S.throwTipSeen && rs.length) { html += tipBox("The picture is kept safe right here. The paper receipt can go in the trash."); S.throwTipSeen = true; save(); }
+        $("scr-home").innerHTML = html;
+      }
+      function shiftHomeYear(d) { S.year += d; save(); renderHome(); }
+      function renderSearch(q) {
+        var out = $("searchOut"); if (!out) return;
+        q = (q || "").trim().toLowerCase();
+        if (!q) { out.innerHTML = ""; return; }
+        var hits = S.receipts.filter(function (r) { return r.store.toLowerCase().indexOf(q) >= 0; })
+          .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 12);
+        out.innerHTML = hits.length
+          ? hits.map(function (r) { return receiptRow(r); }).join("")
+          : '<p class="dim">No store matches that yet.</p>';
+      }
+      function receiptRow(r) {
+        var c = ReceiptEngine.categoryById(r.categoryId);
+        return '<button class="entry-row" onclick="openReceipt(\'' + esc(r.id) + '\')"><span><strong>' + esc(r.store) + '</strong><span class="tagchip">' + esc(c.name) + '</span><br /><span class="small dim">' + esc(r.date || "") + '</span></span><span><strong>' + money(r.total) + "</strong></span></button>";
+      }
+
+      /* ============ COLUMN — its receipts, newest first ============ */
+      function openColumn(id) { openCategoryId = id; go("column"); }
+      function renderColumn() {
+        var c = ReceiptEngine.categoryById(openCategoryId);
+        var rs = yearReceipts().filter(function (r) { return r.categoryId === c.id; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+        var total = rs.reduce(function (t, r) { return t + r.total; }, 0);
+        var tax = rs.reduce(function (t, r) { return t + r.taxTotal; }, 0);
+        var html = '<div class="btn-row"><button class="plain" onclick="go(\'home\')">&#8592; Back</button></div>' +
+          "<h2>" + esc(c.name) + "</h2>" +
+          (c.cra ? '<p class="dim">' + esc(c.cra) + "</p>" : "") +
+          '<p><strong>' + money(total) + "</strong> this year · tax paid <strong>" + money(tax) + "</strong> · " + rs.length + " receipt" + (rs.length === 1 ? "" : "s") + "</p>";
+        html += rs.length ? rs.map(function (r) { return receiptRow(r); }).join("") : '<div class="card"><p>Nothing here yet.</p></div>';
+        $("scr-column").innerHTML = html;
+      }
+
+      /* ============ ONE RECEIPT — the photo, and moving it teaches the app ============ */
+      function receiptById(id) { for (var i = 0; i < S.receipts.length; i++) if (S.receipts[i].id === id) return S.receipts[i]; return null; }
+      function openReceipt(id) {
+        var r = receiptById(id); if (!r) return;
+        var c = ReceiptEngine.categoryById(r.categoryId);
+        var html = "<h3>" + esc(r.store) + "</h3>" +
+          "<p>" + esc(r.date || "") + " · <strong>" + money(r.total) + "</strong> · tax paid " + money(r.taxTotal) + "</p>" +
+          "<p>Filed under <strong>" + esc(c.name) + "</strong>" + (c.cra ? ' <span class="dim">(' + esc(c.cra) + ")</span>" : "") + "</p>";
+        if (r.img) html += '<img class="receipt" src="' + esc(r.img) + '" alt="Receipt from ' + esc(r.store) + '" />';
+        html += '<p style="margin-top:14px"><strong>Wrong column? Move it — the app learns the store for next time.</strong></p><div class="choice-grid">' +
+          ReceiptEngine.TAX_CATEGORIES.map(function (cc) {
+            return '<button type="button" class="' + (cc.id === r.categoryId ? "sel" : "") + '" onclick="moveReceipt(\'' + esc(r.id) + "','" + cc.id + "')\">" + esc(cc.name) + "</button>";
+          }).join("") + "</div>" +
+          '<div class="btn-row"><button class="danger" onclick="delReceipt(\'' + esc(r.id) + '\')">Delete this receipt</button><button class="plain" onclick="closeSheet()">Close</button></div>';
+        openSheet(html);
+      }
+      function moveReceipt(id, catId) {
+        var r = receiptById(id); if (!r) return;
+        r.categoryId = catId;
+        S.memory[ReceiptEngine.merchantKey(r.store)] = catId;
+        save(); closeSheet(); RENDER[currentScreen]();
+        toast("Moved — and " + r.store + " will file there from now on.");
+      }
+      function delReceipt(id) {
+        S.receipts = S.receipts.filter(function (r) { return r.id !== id; });
+        save(); closeSheet(); RENDER[currentScreen](); toast("Deleted.");
+      }
+
+      /* ============ THE ASK — once per store, big buttons, remembered ============ */
+      function maybeAsk(receipt, cat) {
+        if (!cat.ask) return false;
+        var k = ReceiptEngine.merchantKey(receipt.store);
+        if (!k || S.asked[k]) return false;
+        S.asked[k] = true; save();
+        var html = "<h3>First time seeing " + esc(receipt.store) + "</h3>" +
+          "<p><strong>" + money(receipt.total) + "</strong> — filed under <strong>Other</strong> for now. Where does it belong? Your answer is remembered — you will never be asked about this store again.</p>" +
+          '<div class="choice-grid">' + cat.ask.map(function (id) {
+            var c = ReceiptEngine.categoryById(id);
+            return '<button type="button" onclick="answerAsk(\'' + esc(receipt.id) + "','" + id + "')\">" + esc(c.name) + "</button>";
+          }).join("") + "</div>" +
+          '<div class="btn-row"><button class="plain" onclick="closeSheet()">Other is fine</button></div>';
+        openSheet(html);
+        return true;
+      }
+      function answerAsk(receiptId, catId) {
+        var r = receiptById(receiptId); if (!r) { closeSheet(); return; }
+        r.categoryId = catId;
+        S.memory[ReceiptEngine.merchantKey(r.store)] = catId;
+        save(); closeSheet(); RENDER[currentScreen]();
+        toast("Filed under " + ReceiptEngine.categoryById(catId).name + " from now on.");
+      }
+
+      /* ============ SNAPPING — camera in, filed receipt out ============ */
+      var camBusy = false;
+      function pickFile() {
+        var inp = $("camPick");
+        if (!inp) {
+          inp = document.createElement("input");
+          inp.type = "file"; inp.id = "camPick"; inp.accept = "image/*";
+          inp.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;";
+          inp.onchange = function () { if (inp.files && inp.files[0]) readImageFile(inp.files[0]); inp.value = ""; };
+          document.body.appendChild(inp);
+        }
+        inp.click();
+      }
+      function snap() {
+        if (camBusy) return;
+        var Cap = window.Capacitor;
+        var Cam = Cap && Cap.Plugins && Cap.Plugins.Camera;
+        if (Cam && Cap.isNativePlatform && Cap.isNativePlatform()) {
+          Cam.getPhoto({ quality: 80, resultType: "dataUrl", source: "CAMERA", width: 1600 }).then(function (res) {
+            if (res && res.dataUrl) downscale(res.dataUrl, processImage);
+            else toast("The camera did not hand back a picture. Try again.");
+          }).catch(function (err) {
+            var msg = ""; try { msg = String((err && (err.message || err.errorMessage)) || ""); } catch (e) {}
+            if (/cancel/i.test(msg)) { toast("Camera closed — nothing added."); return; }
+            if (/denied|not authorized|permission|missing/i.test(msg)) {
+              openSheet("<h3>The camera would not open</h3><p>If the camera is switched off for this app, turn it on in Settings — or pick the picture instead; it reads the same way.</p><div class=\"btn-row\"><button onclick=\"closeSheet();pickFile()\">Pick a picture instead</button><button class=\"plain\" onclick=\"closeSheet()\">Close</button></div>");
+            } else toast("The camera would not open. Try again.");
+          });
+        } else pickFile();
+      }
+      function readImageFile(f) {
+        var reader = new FileReader();
+        reader.onload = function () { downscale(String(reader.result), processImage); };
+        reader.readAsDataURL(f);
+      }
+      function downscale(dataUrl, done) {
+        var img = new Image();
+        img.onload = function () {
+          var max = 1600, w = img.width, h = img.height;
+          if (w > max) { h = Math.round(h * max / w); w = max; }
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          done(cv.toDataURL("image/jpeg", 0.8));
+        };
+        img.onerror = function () { done(dataUrl); };
+        img.src = dataUrl;
+      }
+      /* the reader gets its own sharpened copy — grey, contrast up.
+         The picture that stays on file is the untouched colour one. */
+      function ocrCopy(dataUrl, done) {
+        var img = new Image();
+        img.onload = function () {
+          var cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
+          var ctx = cv.getContext("2d");
+          try { ctx.filter = "grayscale(1) contrast(1.15) brightness(1.02)"; } catch (e) {}
+          ctx.drawImage(img, 0, 0);
+          done(cv.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = function () { done(dataUrl); };
+        img.src = dataUrl;
+      }
+      var ocrWorker = null;
+      function getOcrWorker() {
+        if (ocrWorker) return Promise.resolve(ocrWorker);
+        return Tesseract.createWorker("eng", 1, {
+          workerPath: "assets/vendor/tesseract/worker.min.js",
+          corePath: "assets/vendor/tesseract/core",
+          langPath: "assets/vendor/tessdata",
+          cacheMethod: "none",
+          logger: function (m) {
+            if (m.status === "recognizing text") { var el = $("readPct"); if (el) el.textContent = "Reading… " + Math.round((m.progress || 0) * 100) + "%"; }
+          }
+        }).then(function (w) { ocrWorker = w; return w; });
+      }
+      function processImage(dataUrl) {
+        if (typeof Tesseract === "undefined") { toast("The reader could not load. Try again."); return; }
+        camBusy = true;
+        openSheet('<div class="busy">Reading your receipt…<br /><span id="readPct" class="dim"></span></div>');
+        ocrCopy(dataUrl, function (grey) {
+          getOcrWorker().then(function (w) { return w.recognize(grey); }).then(function (res) {
+            camBusy = false; closeSheet();
+            fileReceiptFromText(res.data.text, dataUrl);
+          }).catch(function () {
+            camBusy = false; closeSheet();
+            openManualSheet(dataUrl);
+          });
+        });
+      }
+      /* A clean read files itself, silently. A shaky read — no date, a
+         year that can't be right, a store the reader couldn't make out,
+         numbers that don't add up, no tax line read at all — opens ONE
+         check card with the photo and big fields, already filled with
+         what was read. Nothing ever files on a guess: when the read was
+         unsure, the person sees the numbers before they land. */
+      function readIssues(p) {
+        var issues = [];
+        var yr = new Date().getFullYear();
+        if (!p.date) issues.push("date");
+        else { var y = Number(p.date.slice(0, 4)); if (y > yr || y < yr - 2) issues.push("date"); }
+        if (!p.store || p.store === "Receipt" || !/[A-Za-z]{3,}/.test(p.store)) issues.push("store");
+        if (p.subtotal && p.taxTotal && Math.abs(p.subtotal + p.taxTotal - p.total) > 5) issues.push("math");
+        if (!p.taxTotal && !p.subtotal) issues.push("notax");
+        return issues;
+      }
+      /* The one road every receipt takes — camera, picker, or (in tests) text. */
+      function fileReceiptFromText(text, img) {
+        var p = ReceiptEngine.parseReceiptText(text);
+        if (!p) { openManualSheet(img); return null; }
+        var cat = ReceiptEngine.categorize(p.store, S.memory, text);
+        /* a store the reader recognized brings its own usual column —
+           unless this phone has already learned a different one for it */
+        if (p.storeCategory && cat.how !== "learned") cat = { categoryId: p.storeCategory, how: "retailer", ask: null };
+        if (readIssues(p).length) { openCheckSheet(p, cat, img); return null; }
+        var r = {
+          id: uid("r"), store: p.store, date: p.date || todayStr(), total: p.total,
+          taxTotal: p.taxTotal, gst: p.gst, hst: p.hst, pst: p.pst, qst: p.qst, subtotal: p.subtotal,
+          categoryId: cat.categoryId, img: img || null
+        };
+        S.receipts.push(r);
+        /* the home screen turns to the year this receipt belongs to,
+           so what was just filed is right there on screen */
+        if (r.date) S.year = Number(r.date.slice(0, 4));
+        save();
+        if (currentScreen !== "home") go("home"); else renderHome();
+        /* when the ask sheet opens it carries the news itself — a toast
+           under it would cover its buttons */
+        var askedNow = maybeAsk(r, cat);
+        if (!askedNow) {
+          toast("Filed: " + r.store + " — " + money(r.total) + " under " + ReceiptEngine.categoryById(r.categoryId).name + ".");
+        }
+        return r;
+      }
+      function todayStr() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+      /* ============ WHEN A PICTURE WON'T READ — two quick things, big buttons ============
+         One sheet, two doors: nothing read at all (blank fields), or a
+         shaky read (fields filled with what was read, photo beside them). */
+      var manualImg = null, manualCat = "other", checkTax = null;
+      function entrySheet(o) {
+        manualImg = o.img || null; manualCat = o.cat;
+        return "<h3>" + o.heading + "</h3>" +
+          "<p>" + o.blurb + "</p>" +
+          (manualImg ? '<img class="receipt" src="' + esc(manualImg) + '" alt="Your receipt" />' : "") +
+          '<label class="f" for="mStore">Store</label><input type="text" id="mStore" value="' + esc(o.store || "") + '" placeholder="e.g. Sobeys" autocomplete="off" />' +
+          '<label class="f" for="mAmt">Total — the big number at the bottom</label><input type="text" id="mAmt" inputmode="decimal" placeholder="0.00" value="' + esc(o.amt || "") + '" />' +
+          '<label class="f" for="mDate">Date</label><input type="text" id="mDate" value="' + esc(o.date || todayStr()) + '" />' +
+          '<p style="margin-top:14px"><strong>What kind of place is it?</strong></p><div class="choice-grid" id="mCats">' +
+          ReceiptEngine.TAX_CATEGORIES.map(function (cc) {
+            return '<button type="button" data-cat="' + cc.id + '" class="' + (cc.id === o.cat ? "sel" : "") + '" onclick="pickManualCat(\'' + cc.id + '\')">' + esc(cc.name) + "</button>";
+          }).join("") + "</div>" +
+          '<div class="btn-row"><button class="goldb" onclick="fileManual()">File it</button><button class="plain" onclick="closeSheet()">Not now</button></div>';
+      }
+      function openManualSheet(img) {
+        checkTax = null;
+        openSheet(entrySheet({ img: img, heading: "That one didn't read", blurb: "No worry — two quick things and it's filed. The picture is still kept.", store: "", amt: "", date: todayStr(), cat: "other" }));
+      }
+      function openCheckSheet(p, cat, img) {
+        /* if the person leaves the total exactly as read, the tax that
+           was read rides along; a changed total starts the tax fresh */
+        checkTax = { total: p.total, taxTotal: p.taxTotal, gst: p.gst, hst: p.hst, pst: p.pst, qst: p.qst, subtotal: p.subtotal };
+        openSheet(entrySheet({ img: img, heading: "Did I read it right?", blurb: "This one was hard to read, so check my numbers against the picture. Fix anything that's off — then it files, and it remembers this store for next time.", store: p.store === "Receipt" ? "" : p.store, amt: (p.total / 100).toFixed(2), date: p.date || todayStr(), cat: cat.categoryId }));
+      }
+      function pickManualCat(id) {
+        manualCat = id;
+        Array.prototype.forEach.call(document.querySelectorAll("#mCats button"), function (b) {
+          b.classList.toggle("sel", b.getAttribute("data-cat") === id);
+        });
+      }
+      function fileManual() {
+        var store = ($("mStore").value || "").trim();
+        var total = ReceiptEngine.amountCents($("mAmt").value);
+        if (!store) { toast("Give the store a name — one word is plenty."); return; }
+        if (!total) { toast("Add the total — the big number at the bottom."); return; }
+        var date = ReceiptEngine.parseDate($("mDate").value) || todayStr();
+        var kept = (checkTax && total === checkTax.total) ? checkTax : null;
+        var r = { id: uid("r"), store: store, date: date, total: total, taxTotal: kept ? kept.taxTotal : 0, gst: kept ? kept.gst : 0, hst: kept ? kept.hst : 0, pst: kept ? kept.pst : 0, qst: kept ? kept.qst : 0, subtotal: kept ? kept.subtotal : total, categoryId: manualCat, img: manualImg };
+        checkTax = null;
+        S.receipts.push(r);
+        if (r.date) S.year = Number(r.date.slice(0, 4));
+        S.memory[ReceiptEngine.merchantKey(store)] = manualCat;
+        save(); closeSheet();
+        if (currentScreen !== "home") go("home"); else renderHome();
+        toast("Filed: " + store + " — " + money(total) + " under " + ReceiptEngine.categoryById(manualCat).name + ".");
+      }
+
+      /* ============ THE TAX STATEMENT ============ */
+      function filingLabel() { return S.filing === "personal" ? "Personal" : S.filing === "business" ? "Business" : "Personal & Business"; }
+      function statementData() {
+        var st = ReceiptEngine.buildStatement(S.year, S.receipts, "Receipt Organizer");
+        st.lines.splice(2, 0, "Filing: " + filingLabel());
+        return st;
+      }
+      function renderStatement() {
+        var st = statementData();
+        var html = '<div class="btn-row"><button class="plain" onclick="go(\'home\')">&#8592; Back</button></div><h2>' + S.year + ' Tax statement</h2>' +
+          '<div class="yearbar"><button class="plain" onclick="shiftYear(-1)" aria-label="Year before">&#8592;</button><div class="yname">' + S.year + '</div><button class="plain" onclick="shiftYear(1)" aria-label="Year after">&#8594;</button></div>' +
+          '<div class="card"><pre class="stmt">' + esc(st.lines.join("\n")) + "</pre>" +
+          '<button class="goldb wide" onclick="shareStatementPdf()">MAKE MY TAX STATEMENT</button>' +
+          '<p class="small dim" style="margin-top:10px">A clean one-page PDF — do your own taxes from it, or hand it to your accountant.</p></div>' +
+          '<div class="card"><h3>Share with your partner</h3><p>Snap receipts on both your phones. Either of you can make the one tax statement.</p>' +
+          '<button class="huge-btn" onclick="shareWithPartner()">SHARE WITH MY PARTNER</button>' +
+          '<button class="plain huge-btn" onclick="pickPartnerFile()">ADD A PARTNER\'S FILE</button></div>';
+        $("scr-statement").innerHTML = html;
+      }
+      function shiftYear(d) { S.year += d; save(); renderStatement(); }
+      /* the family's hand-rolled one-page PDF (same writer as The Good Steward) */
+      function makePdfBlob(lines) {
+        var perPage = 46, pages = [];
+        for (var i = 0; i < lines.length; i += perPage) pages.push(lines.slice(i, i + perPage));
+        if (!pages.length) pages = [[""]];
+        var objs = [];
+        objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+        var kids = pages.map(function (_, i) { return (4 + i * 2) + " 0 R"; }).join(" ");
+        objs[2] = "<< /Type /Pages /Kids [" + kids + "] /Count " + pages.length + " >>";
+        objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+        pages.forEach(function (pageLines, pi) {
+          var pnum = 4 + pi * 2, cnum = pnum + 1;
+          objs[pnum] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents " + cnum + " 0 R >>";
+          var s = "BT 56 736 Td 15 TL ";
+          pageLines.forEach(function (ln, li) {
+            var size = li === 0 ? 17 : (li === 1 ? 13 : 11);
+            var txt = String(ln).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/[^\x20-\x7E]/g, "");
+            s += "/F1 " + size + " Tf (" + txt + ") Tj T* ";
+          });
+          s += "ET";
+          objs[cnum] = "<< /Length " + s.length + " >>\nstream\n" + s + "\nendstream";
+        });
+        var out = "%PDF-1.4\n";
+        var offsets = [0];
+        for (var q = 1; q < objs.length; q++) { offsets[q] = out.length; out += q + " 0 obj\n" + objs[q] + "\nendobj\n"; }
+        var xref = out.length;
+        out += "xref\n0 " + objs.length + "\n0000000000 65535 f \n";
+        for (var m2 = 1; m2 < objs.length; m2++) out += String(offsets[m2]).padStart(10, "0") + " 00000 n \n";
+        out += "trailer\n<< /Size " + objs.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+        return new Blob([out], { type: "application/pdf" });
+      }
+      function shareStatementPdf() {
+        var st = statementData();
+        var blob = makePdfBlob(st.lines);
+        var fname = "tax-statement-" + S.year + ".pdf";
+        var pdfFile = null;
+        try { pdfFile = new File([blob], fname, { type: "application/pdf" }); } catch (e) { pdfFile = null; }
+        if (pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          navigator.share({ files: [pdfFile], title: "Tax Statement " + S.year }).catch(function () {});
+        } else {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = fname; document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+          toast("Statement saved as a PDF file.");
+        }
+      }
+
+      /* ============ PARTNER SHARING — one household, two phones, no accounts ============ */
+      function shareWithPartner() {
+        var data = { app: "receipt-organizer", kind: "partner-file", version: 1, exportedAt: new Date().toISOString(), receipts: S.receipts, memory: S.memory };
+        var blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+        var fname = "receipt-organizer-partner.json";
+        var partnerFile = null;
+        try { partnerFile = new File([blob], fname, { type: "application/json" }); } catch (e) { partnerFile = null; }
+        if (partnerFile && navigator.canShare && navigator.canShare({ files: [partnerFile] })) {
+          navigator.share({ files: [partnerFile], title: "Receipt Organizer — partner file" }).catch(function () {});
+        } else if (partnerFile && navigator.share) {
+          /* share sheet without file support: fall back to a download the
+             person can send on themselves */
+          var url2 = URL.createObjectURL(blob);
+          var a2 = document.createElement("a");
+          a2.href = url2; a2.download = fname; document.body.appendChild(a2); a2.click();
+          setTimeout(function () { URL.revokeObjectURL(url2); a2.remove(); }, 4000);
+          toast("Partner file saved — send it to your partner.");
+        } else {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = fname; document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+          toast("Partner file saved — send it to your partner.");
+        }
+      }
+      function pickPartnerFile() {
+        var inp = $("partnerPick");
+        if (!inp) {
+          inp = document.createElement("input");
+          inp.type = "file"; inp.id = "partnerPick"; inp.accept = ".json,application/json";
+          inp.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;";
+          inp.onchange = function () { if (inp.files && inp.files[0]) handlePartnerFile(inp.files[0]); inp.value = ""; };
+          document.body.appendChild(inp);
+        }
+        inp.click();
+      }
+      function partnerReceiptKey(r) {
+        return String(r.store || "").trim().toLowerCase() + "|" + String(r.date || "") + "|" + String(r.total || 0);
+      }
+      /* a partner file comes from another phone and is never trusted as-is:
+         only the expected fields survive, money must be numbers, the
+         column must be a real one, and a photo is kept only when it is a
+         plain jpeg/png data picture — anything else is dropped, so an
+         imported receipt can never carry markup into this phone's pages */
+      function sanitizePartnerReceipt(r) {
+        if (!r || typeof r !== "object") return null;
+        var store = typeof r.store === "string" ? r.store.trim().slice(0, 200) : "";
+        var date = null;
+        if (typeof r.date === "string") date = /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : ReceiptEngine.parseDate(r.date);
+        var total = Number(r.total);
+        if (!store || !date || !isFinite(total)) return null;
+        function cents(v) { var n = Number(v); return isFinite(n) ? Math.round(n) : 0; }
+        var img = null;
+        if (typeof r.img === "string" && r.img.length <= 6000000 && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(r.img)) img = r.img;
+        var catId = (typeof r.categoryId === "string" && ReceiptEngine.categoryById(r.categoryId).id === r.categoryId) ? r.categoryId : "other";
+        return {
+          id: (typeof r.id === "string" && /^[A-Za-z0-9_-]+$/.test(r.id)) ? r.id.slice(0, 100) : uid("r"),
+          store: store, date: date, total: cents(total),
+          taxTotal: cents(r.taxTotal), gst: cents(r.gst), hst: cents(r.hst), pst: cents(r.pst), qst: cents(r.qst), subtotal: cents(r.subtotal),
+          categoryId: catId, img: img
+        };
+      }
+      function handlePartnerFile(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data = null;
+          try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+          if (!data || data.app !== "receipt-organizer" || data.kind !== "partner-file" || !Array.isArray(data.receipts)) {
+            toast("That wasn't a Receipt Organizer partner file — nothing changed.");
+            return;
+          }
+          var ids = {};
+          var keys = {};
+          S.receipts.forEach(function (r) { if (r.id) ids[r.id] = true; keys[partnerReceiptKey(r)] = true; });
+          var added = 0, skipped = 0;
+          data.receipts.forEach(function (raw) {
+            var r = sanitizePartnerReceipt(raw);
+            if (!r) { skipped++; return; }
+            var key = partnerReceiptKey(r);
+            if (ids[r.id] || keys[key]) { skipped++; return; }
+            S.receipts.push(r);
+            ids[r.id] = true;
+            keys[key] = true;
+            added++;
+          });
+          var incomingMemory = (data.memory && typeof data.memory === "object") ? data.memory : {};
+          Object.keys(incomingMemory).forEach(function (k) {
+            var v = incomingMemory[k];
+            if (typeof v !== "string" || ReceiptEngine.categoryById(v).id !== v) return;
+            if (k.length > 200) return;
+            if (!(k in S.memory)) S.memory[k] = v;
+          });
+          var mry = mostRecentYear(); if (mry) S.year = mry;
+          save();
+          if (currentScreen === "statement") renderStatement(); else if (RENDER[currentScreen]) RENDER[currentScreen]();
+          var msg = "Added " + added + " receipts from your partner.";
+          if (skipped) msg += " " + skipped + " were already here.";
+          toast(msg);
+        };
+        reader.onerror = function () { toast("That wasn't a Receipt Organizer partner file — nothing changed."); };
+        reader.readAsText(file);
+      }
+
+      /* ============ SETTINGS — set once, then they disappear ============ */
+      function renderSettings() {
+        var html = '<div class="btn-row"><button class="plain" onclick="go(\'home\')">&#8592; Back</button></div><h2>Settings</h2>' +
+          '<div class="card"><h3>What are you filing?</h3><p class="dim">Set once — it names your tax statement. Change it any time.</p><div class="choice-grid">' +
+          [["personal", "Personal"], ["business", "Business"], ["both", "Both"]].map(function (o) {
+            return '<button type="button" class="' + (S.filing === o[0] ? "sel" : "") + '" onclick="setFiling(\'' + o[0] + "')\">" + o[1] + "</button>";
+          }).join("") + "</div></div>" +
+          '<div class="card"><h3>Tips</h3><div class="btn-row"><button class="plain" onclick="toggleTips()">' + (S.tipsOn ? "Tips are ON — turn off" : "Tips are OFF — turn on") + "</button></div></div>" +
+          '<div class="card"><h3>Your receipts</h3><p>Every picture and every number lives on this device only. Nothing is sent anywhere. There is no bank connection of any kind — this app never asks for a bank password.</p>' +
+          '<div class="btn-row"><button class="danger" onclick="wipeAll()">Erase everything and start over</button></div></div>' +
+          '<div class="card"><h3>About</h3><p><strong>Receipt Organizer</strong> — snap a receipt, it sorts itself for taxes, and the paper goes in the trash. One clean tax statement when you need it: for your own return, or for your accountant.</p><p class="dim small">Made by Victory on the Rock. CA$9.99, once — no subscription.</p></div>';
+        $("scr-settings").innerHTML = html;
+      }
+      function setFiling(v) { S.filing = v; save(); renderSettings(); }
+      function toggleTips() { S.tipsOn = !S.tipsOn; save(); renderSettings(); }
+      function wipeAll() {
+        openSheet("<h3>Erase everything?</h3><p>Every receipt picture and number on this device goes away. This cannot be undone.</p><div class=\"btn-row\"><button class=\"danger\" onclick=\"wipeConfirm()\">Yes — erase it all</button><button class=\"plain\" onclick=\"closeSheet()\">Keep my receipts</button></div>");
+      }
+      function wipeConfirm() { S = defaultState(); save(); closeSheet(); go("home"); toast("Erased. A clean start."); }
+
+      var RENDER = { home: renderHome, column: renderColumn, statement: renderStatement, settings: renderSettings };
+      $("btnSnap").addEventListener("click", snap);
+      $("btnStatement").addEventListener("click", function () { go("statement"); });
+      $("btnSettings").addEventListener("click", function () { go("settings"); });
+      go("home");
+    </script>
+  </body>
+</html>

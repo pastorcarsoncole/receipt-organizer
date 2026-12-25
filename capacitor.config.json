@@ -1,0 +1,10 @@
+{
+  "appId": "com.victoryontherock.receiptorganizer",
+  "appName": "Receipt Organizer",
+  "webDir": "www",
+  "backgroundColor": "#173F2C",
+  "android": {
+    "backgroundColor": "#173F2C",
+    "allowMixedContent": false
+  }
+}

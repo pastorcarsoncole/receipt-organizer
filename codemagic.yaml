@@ -1,0 +1,68 @@
+# Codemagic workflow for Receipt Organizer (iOS)
+#
+# PREPARED 2026-12-24 — NOT YET RUN. Mirrors the Good Steward lane that
+# shipped Build 26 to TestFlight on Dec 24, 2026. Before the first run:
+#   1. Create the App Store Connect app record for
+#      com.victoryontherock.receiptorganizer and put its numeric Apple
+#      ID in APP_STORE_APPLE_ID below (it is a placeholder until then;
+#      the build-number step degrades to the committed number without
+#      it, but the TestFlight upload needs the record to exist).
+#   2. Add this repo in Codemagic (it reuses the App Store Connect
+#      API-key integration named "Codemagic", Key ID 2FZYV4NTR6 — the
+#      same integration the Good Steward workflows use).
+# If the integration in Codemagic carries a different display name, fix
+# the `app_store_connect:` value below to match it exactly.
+#
+# This workflow STOPS at TestFlight. App Store submission is a separate
+# step and happens only on Carson's word.
+
+workflows:
+  ios-release:
+    name: Receipt Organizer — iOS (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"   # Capacitor 8: SPM project, no .xcworkspace, no CocoaPods
+        XCODE_SCHEME: "App"
+        BUNDLE_ID: "com.victoryontherock.receiptorganizer"
+        APP_STORE_APPLE_ID: "0"   # <-- replace with the Receipt Organizer ASC record's Apple ID once the record exists
+      node: 22
+    scripts:
+      - name: Install dependencies
+        script: npm install
+      - name: Sync Capacitor iOS project
+        script: npx cap sync ios
+      - name: Set build number above the latest App Store build
+        script: |
+          # App Store Connect rejects an upload whose build number is not
+          # higher than the last uploaded one. Use whichever is greater:
+          # the build number committed in the project, or ASC's latest + 1.
+          # (Codemagic's documented pattern: get-latest-build-number + agvtool.
+          # If the ASC lookup fails, this degrades to the committed number.)
+          cd ios/App
+          CURRENT=$(grep -m1 'CURRENT_PROJECT_VERSION' App.xcodeproj/project.pbxproj | tr -cd '0-9')
+          LATEST=$(app-store-connect get-latest-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          NEXT=$((${LATEST:-0} + 1))
+          if [ "${CURRENT:-0}" -gt "$NEXT" ]; then NEXT=$CURRENT; fi
+          echo "Setting build number to $NEXT (committed: ${CURRENT:-?}, ASC latest: ${LATEST:-?})"
+          agvtool new-version -all "$NEXT"
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          export CERTIFICATE_PRIVATE_KEY="$(cat signing/certificate_private_key.pem)"
+          app-store-connect fetch-signing-files $BUNDLE_ID --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build the .ipa
+        script: |
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
