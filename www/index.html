@@ -65,6 +65,13 @@
       .chartrow { display: block; width: 100%; text-align: left; background: none; border: none; padding: 10px 2px; min-height: 56px; cursor: pointer; color: var(--ink); }
       .chartrow .rname { font-weight: 700; font-size: 1.08rem; display: flex; justify-content: space-between; gap: 10px; }
       .chartrow .rtax { color: var(--dim); font-size: .9rem; font-weight: 600; }
+      /* the books — one accountant's ledger table */
+      .ledger { width: 100%; border-collapse: collapse; font-size: 1rem; }
+      .ledger th { text-align: left; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); padding: 8px 6px; border-bottom: 2px solid var(--line); }
+      .ledger td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .ledger .num { text-align: right; white-space: nowrap; }
+      .ledger tbody tr { cursor: pointer; }
+      .ledger tfoot td { font-weight: 800; border-top: 2.5px solid var(--ink); border-bottom: none; font-size: 1.05rem; }
       .entry-row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: baseline; width: 100%; background: none; border-top: none; border-left: none; border-right: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
       .entry-row:last-child { border-bottom: none; }
       .tagchip { display: inline-block; background: var(--gold-soft); border: 1px solid var(--gold); color: var(--amber); border-radius: 999px; padding: 1px 10px; font-size: .82rem; font-weight: 700; margin-left: 6px; }
@@ -102,7 +109,6 @@
 
     <main class="wrap" id="app">
       <section class="screen" id="scr-home"></section>
-      <section class="screen" id="scr-column"></section>
       <section class="screen" id="scr-statement"></section>
       <section class="screen" id="scr-settings"></section>
     </main>
@@ -126,9 +132,9 @@
 
    Job: a receipt photo's OCR text goes in; a filed receipt comes out —
    store, date, total, GST/HST read off the paper, and a tax column chosen
-   by the app itself. No review pile. If the app has never seen the store,
-   the receipt still files (under Other) and the app asks ONCE, with big
-   buttons; the answer is remembered for that store forever.
+   by the app itself. No review pile, and nobody is ever asked to pick a
+   column — sorting is the app's job, silently. If the app has never seen
+   the store, the receipt still files (under Other).
 
    Pure functions, no DOM, no storage — the apps own their state and hand
    the engine a plain store-memory object: { merchantKey: categoryId }.
@@ -226,6 +232,22 @@
   function categoryById(id) {
     for (var i = 0; i < TAX_CATEGORIES.length; i++) if (TAX_CATEGORIES[i].id === id) return TAX_CATEGORIES[i];
     return TAX_CATEGORIES[TAX_CATEGORIES.length - 1];
+  }
+  /* a column the person invented themselves ("Music hobby", "Mexico
+     savings") — the app registers it from its saved state at startup,
+     so the books, the tax statement and every lookup treat it exactly
+     like a built-in column. Its keys never match anything: the app
+     never auto-files into an invented column — a receipt lands there
+     only when the person moves it there. Inserted before "other" so
+     categoryById's fallback stays "other". */
+  function registerCategory(c) {
+    if (!c || typeof c.id !== "string" || typeof c.name !== "string" || !c.name.trim()) return null;
+    for (var i = 0; i < TAX_CATEGORIES.length; i++) if (TAX_CATEGORIES[i].id === c.id) return TAX_CATEGORIES[i];
+    var entry = { id: c.id, name: c.name, cra: "", keys: /$^/, custom: true };
+    var at = TAX_CATEGORIES.length;
+    for (var j = 0; j < TAX_CATEGORIES.length; j++) if (TAX_CATEGORIES[j].id === "other") { at = j; break; }
+    TAX_CATEGORIES.splice(at, 0, entry);
+    return entry;
   }
 
   /* ---------- reading a receipt ----------
@@ -509,6 +531,7 @@
   var api = {
     TAX_CATEGORIES: TAX_CATEGORIES,
     categoryById: categoryById,
+    registerCategory: registerCategory,
     parseReceiptText: parseReceiptText,
     parseDate: parseDate,
     matchRetailer: matchRetailer,
@@ -527,7 +550,7 @@
       var LS_KEY = "receipt-organizer-v1";
       var memFallback = null;
       function defaultState() {
-        return { receipts: [], memory: {}, asked: {}, filing: "both", tipsOn: true, throwTipSeen: false, year: new Date().getFullYear() };
+        return { receipts: [], memory: {}, asked: {}, customCats: [], filing: "both", tipsOn: true, throwTipSeen: false, year: new Date().getFullYear() };
       }
       var hadSavedState = false;
       try { hadSavedState = !!localStorage.getItem(LS_KEY); } catch (e) { hadSavedState = false; }
@@ -540,6 +563,12 @@
          December is never hidden behind the wrong year's heading. A
          phone with no receipts yet opens on the current year. */
       S.year = mostRecentYear() || new Date().getFullYear();
+      /* columns the person invented themselves live in state; the engine
+         learns them at startup, so the books, the tax statement and every
+         lookup treat them exactly like built-in columns */
+      if (!Array.isArray(S.customCats)) S.customCats = [];
+      S.customCats = S.customCats.filter(function (c) { return c && typeof c.id === "string" && typeof c.name === "string" && !!c.name.trim(); });
+      S.customCats.forEach(function (c) { ReceiptEngine.registerCategory(c); });
       function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { memFallback = S; } }
       var uidC = 1;
       function uid(p) { return p + "-" + Date.now().toString(36) + "-" + (uidC++); }
@@ -553,7 +582,6 @@
       $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay")) closeSheet(); });
 
       var currentScreen = "home";
-      var openCategoryId = null;
       function go(name) {
         currentScreen = name;
         Array.prototype.forEach.call(document.querySelectorAll(".screen"), function (s) { s.classList.remove("active"); });
@@ -571,13 +599,22 @@
         return best ? Number(best.slice(0, 4)) : null;
       }
 
-      /* ============ HOME — the year on one screen, a chart, never a list ============ */
+      /* ============ HOME — the books: one accountant's ledger, nothing to manage ============
+         Every receipt for the year, in date order, in one clean table —
+         Date | Store | What it was | Amount | GST | Total — with the
+         totals at the foot, the way an accountant's ledger reads. The
+         "What it was" column is the app's own sorting shown as plain
+         text; it is never a control. Nothing here is picked, edited or
+         managed — the app files, the person reads. */
+      function fmtDay(iso) {
+        var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        var p = String(iso || "").split("-");
+        if (p.length !== 3) return esc(iso || "");
+        return MN[Number(p[1]) - 1] + " " + Number(p[2]);
+      }
       function renderHome() {
-        var rs = yearReceipts();
-        var total = 0, tax = 0;
-        var byCat = {};
-        rs.forEach(function (r) { total += r.total; tax += r.taxTotal; var c = byCat[r.categoryId] || (byCat[r.categoryId] = { total: 0, tax: 0, n: 0 }); c.total += r.total; c.tax += r.taxTotal; c.n++; });
-        var html = "<h2>Your " + S.year + " receipts</h2>";
+        var rs = yearReceipts().slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+        var html = "<h2>Your " + S.year + " books</h2>";
         html += '<div class="yearbar"><button class="plain" onclick="shiftHomeYear(-1)" aria-label="Year before">&#8592;</button><div class="yname">' + S.year + '</div><button class="plain" onclick="shiftHomeYear(1)" aria-label="Year after">&#8594;</button></div>';
         if (!S.receipts.length) {
           /* "No receipts yet" is only ever true when there are no
@@ -587,26 +624,37 @@
         } else if (!rs.length) {
           html += '<div class="card gold"><h3>Nothing filed for ' + S.year + ' yet</h3><p>Your receipts from other years are safe — tap the arrows above to see them.</p></div>';
         } else {
-          html += '<div class="grid2">' +
-            '<div class="card"><p class="dim">Spent</p><p class="big-num">' + money(total) + "</p></div>" +
-            '<div class="card"><p class="dim">GST / HST paid</p><p class="big-num">' + money(tax) + "</p></div></div>";
-          html += '<div class="card"><h3>Where it went — tap a column to see its receipts</h3>';
-          var cats = ReceiptEngine.TAX_CATEGORIES.filter(function (c) { return byCat[c.id]; })
-            .sort(function (a, b) { return byCat[b.id].total - byCat[a.id].total; });
-          var max = cats.length ? byCat[cats[0].id].total : 1;
-          cats.forEach(function (c) {
-            var t = byCat[c.id];
-            html += '<button class="chartrow" onclick="openColumn(\'' + c.id + '\')"><span class="rname"><span>' + esc(c.name) + '</span><span>' + money(t.total) + '</span></span>' +
-              '<span class="picbar"><div style="width:' + Math.max(4, Math.round(t.total / max * 100)) + '%"></div></span>' +
-              '<span class="rtax">tax paid ' + money(t.tax) + " · " + t.n + " receipt" + (t.n === 1 ? "" : "s") + "</span></button>";
-          });
-          html += "</div>";
+          var totAmt = 0, totTax = 0, totAll = 0;
+          var rows = rs.map(function (r) {
+            var tax = r.taxTotal || 0;
+            var amt = Math.max(0, (r.total || 0) - tax);
+            totAmt += amt; totTax += tax; totAll += r.total || 0;
+            return '<tr onclick="openReceipt(\'' + esc(r.id) + '\')"><td style="white-space:nowrap">' + fmtDay(r.date) + '</td><td><strong>' + esc(r.store) + '</strong></td><td>' + esc(ReceiptEngine.categoryById(r.categoryId).name) + '</td><td class="num">' + money(amt) + '</td><td class="num">' + money(tax) + '</td><td class="num"><strong>' + money(r.total) + "</strong></td></tr>";
+          }).join("");
+          html += '<div class="card"><table class="ledger"><thead><tr><th>Date</th><th>Store</th><th>What it was</th><th class="num">Amount</th><th class="num">GST</th><th class="num">Total</th></tr></thead><tbody>' + rows + "</tbody>" +
+            '<tfoot><tr><td colspan="3">Totals — ' + rs.length + " receipt" + (rs.length === 1 ? "" : "s") + '</td><td class="num">' + money(totAmt) + '</td><td class="num">' + money(totTax) + '</td><td class="num">' + money(totAll) + "</td></tr></tfoot></table>" +
+            '<p class="small dim" style="margin-top:10px">Tap any row to see its picture. The app sorts every receipt into its column by itself — there is nothing here to manage.</p></div>';
+          html += '<div class="card"><h3>Your own column</h3><p>Want a column of your own — like <strong>Music hobby</strong> or <strong>Mexico savings</strong>? Just name it. It joins the books and the tax statement, and any receipt can be moved into it.</p>' +
+            '<label class="f" for="newCat">Column name</label><input type="text" id="newCat" placeholder="e.g. Music hobby" autocomplete="off" />' +
+            '<div class="btn-row"><button class="goldb" onclick="addCustomCat()">Add this column</button></div></div>';
           html += '<label class="f" for="q">Find a store</label><input type="search" id="q" placeholder="Start typing a store name\u2026" oninput="renderSearch(this.value)" /><div id="searchOut"></div>';
         }
         if (S.tipsOn && !S.throwTipSeen && rs.length) { html += tipBox("The picture is kept safe right here. The paper receipt can go in the trash."); S.throwTipSeen = true; save(); }
         $("scr-home").innerHTML = html;
       }
       function shiftHomeYear(d) { S.year += d; save(); renderHome(); }
+      /* inventing a column is one name in one box — no form, no settings
+         screen, no extra steps. It exists from that tap on. */
+      function addCustomCat() {
+        var inp = $("newCat");
+        var name = ((inp && inp.value) || "").trim().slice(0, 40);
+        if (!name) { toast("Give your column a name first."); return; }
+        var c = { id: uid("u"), name: name };
+        S.customCats.push(c);
+        ReceiptEngine.registerCategory(c);
+        save(); renderHome();
+        toast("Added — " + name + " is now one of your columns.");
+      }
       function renderSearch(q) {
         var out = $("searchOut"); if (!out) return;
         q = (q || "").trim().toLowerCase();
@@ -622,21 +670,6 @@
         return '<button class="entry-row" onclick="openReceipt(\'' + esc(r.id) + '\')"><span><strong>' + esc(r.store) + '</strong><span class="tagchip">' + esc(c.name) + '</span><br /><span class="small dim">' + esc(r.date || "") + '</span></span><span><strong>' + money(r.total) + "</strong></span></button>";
       }
 
-      /* ============ COLUMN — its receipts, newest first ============ */
-      function openColumn(id) { openCategoryId = id; go("column"); }
-      function renderColumn() {
-        var c = ReceiptEngine.categoryById(openCategoryId);
-        var rs = yearReceipts().filter(function (r) { return r.categoryId === c.id; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-        var total = rs.reduce(function (t, r) { return t + r.total; }, 0);
-        var tax = rs.reduce(function (t, r) { return t + r.taxTotal; }, 0);
-        var html = '<div class="btn-row"><button class="plain" onclick="go(\'home\')">&#8592; Back</button></div>' +
-          "<h2>" + esc(c.name) + "</h2>" +
-          (c.cra ? '<p class="dim">' + esc(c.cra) + "</p>" : "") +
-          '<p><strong>' + money(total) + "</strong> this year · tax paid <strong>" + money(tax) + "</strong> · " + rs.length + " receipt" + (rs.length === 1 ? "" : "s") + "</p>";
-        html += rs.length ? rs.map(function (r) { return receiptRow(r); }).join("") : '<div class="card"><p>Nothing here yet.</p></div>';
-        $("scr-column").innerHTML = html;
-      }
-
       /* ============ ONE RECEIPT — the photo, and moving it teaches the app ============ */
       function receiptById(id) { for (var i = 0; i < S.receipts.length; i++) if (S.receipts[i].id === id) return S.receipts[i]; return null; }
       function openReceipt(id) {
@@ -646,12 +679,16 @@
           "<p>" + esc(r.date || "") + " · <strong>" + money(r.total) + "</strong> · tax paid " + money(r.taxTotal) + "</p>" +
           "<p>Filed under <strong>" + esc(c.name) + "</strong>" + (c.cra ? ' <span class="dim">(' + esc(c.cra) + ")</span>" : "") + "</p>";
         if (r.img) html += '<img class="receipt" src="' + esc(r.img) + '" alt="Receipt from ' + esc(r.store) + '" />';
-        html += '<p style="margin-top:14px"><strong>Wrong column? Move it — the app learns the store for next time.</strong></p><div class="choice-grid">' +
+        html += '<label class="f" for="moveSel">Move it to another column</label><div class="btn-row"><select id="moveSel">' +
           ReceiptEngine.TAX_CATEGORIES.map(function (cc) {
-            return '<button type="button" class="' + (cc.id === r.categoryId ? "sel" : "") + '" onclick="moveReceipt(\'' + esc(r.id) + "','" + cc.id + "')\">" + esc(cc.name) + "</button>";
-          }).join("") + "</div>" +
+            return '<option value="' + cc.id + '"' + (cc.id === r.categoryId ? " selected" : "") + ">" + esc(cc.name) + "</option>";
+          }).join("") + '</select><button type="button" onclick="moveReceiptTo(\'' + esc(r.id) + '\')">Move</button></div>' +
           '<div class="btn-row"><button class="danger" onclick="delReceipt(\'' + esc(r.id) + '\')">Delete this receipt</button><button class="plain" onclick="closeSheet()">Close</button></div>';
         openSheet(html);
+      }
+      function moveReceiptTo(id) {
+        var sel = $("moveSel");
+        if (sel) moveReceipt(id, sel.value);
       }
       function moveReceipt(id, catId) {
         var r = receiptById(id); if (!r) return;
@@ -665,37 +702,16 @@
         save(); closeSheet(); RENDER[currentScreen](); toast("Deleted.");
       }
 
-      /* ============ THE ASK — once per store, big buttons, remembered ============ */
-      function maybeAsk(receipt, cat) {
-        if (!cat.ask) return false;
-        var k = ReceiptEngine.merchantKey(receipt.store);
-        if (!k || S.asked[k]) return false;
-        S.asked[k] = true; save();
-        var html = "<h3>First time seeing " + esc(receipt.store) + "</h3>" +
-          "<p><strong>" + money(receipt.total) + "</strong> — filed under <strong>Other</strong> for now. Where does it belong? Your answer is remembered — you will never be asked about this store again.</p>" +
-          '<div class="choice-grid">' + cat.ask.map(function (id) {
-            var c = ReceiptEngine.categoryById(id);
-            return '<button type="button" onclick="answerAsk(\'' + esc(receipt.id) + "','" + id + "')\">" + esc(c.name) + "</button>";
-          }).join("") + "</div>" +
-          '<div class="btn-row"><button class="plain" onclick="closeSheet()">Other is fine</button></div>';
-        openSheet(html);
-        return true;
-      }
-      function answerAsk(receiptId, catId) {
-        var r = receiptById(receiptId); if (!r) { closeSheet(); return; }
-        r.categoryId = catId;
-        S.memory[ReceiptEngine.merchantKey(r.store)] = catId;
-        save(); closeSheet(); RENDER[currentScreen]();
-        toast("Filed under " + ReceiptEngine.categoryById(catId).name + " from now on.");
-      }
-
       /* ============ SNAPPING — camera in, filed receipt out ============ */
       var camBusy = false;
+      /* capture="environment" is what makes the phone open its CAMERA on this
+         input instead of the Photo Library / Take Photo / Choose File sheet —
+         Carson's order (Dec 27, 2026): snap means the camera, directly. */
       function pickFile() {
         var inp = $("camPick");
         if (!inp) {
           inp = document.createElement("input");
-          inp.type = "file"; inp.id = "camPick"; inp.accept = "image/*";
+          inp.type = "file"; inp.id = "camPick"; inp.accept = "image/*"; inp.setAttribute("capture", "environment");
           inp.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;";
           inp.onchange = function () { if (inp.files && inp.files[0]) readImageFile(inp.files[0]); inp.value = ""; };
           document.body.appendChild(inp);
@@ -813,12 +829,7 @@
         if (r.date) S.year = Number(r.date.slice(0, 4));
         save();
         if (currentScreen !== "home") go("home"); else renderHome();
-        /* when the ask sheet opens it carries the news itself — a toast
-           under it would cover its buttons */
-        var askedNow = maybeAsk(r, cat);
-        if (!askedNow) {
-          toast("Filed: " + r.store + " — " + money(r.total) + " under " + ReceiptEngine.categoryById(r.categoryId).name + ".");
-        }
+        toast("Filed: " + r.store + " — " + money(r.total) + ".");
         return r;
       }
       function todayStr() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -826,7 +837,7 @@
       /* ============ WHEN A PICTURE WON'T READ — two quick things, big buttons ============
          One sheet, two doors: nothing read at all (blank fields), or a
          shaky read (fields filled with what was read, photo beside them). */
-      var manualImg = null, manualCat = "other", checkTax = null;
+      var manualImg = null, manualCat = "other", checkTax = null, manualAuto = false;
       function entrySheet(o) {
         manualImg = o.img || null; manualCat = o.cat;
         return "<h3>" + o.heading + "</h3>" +
@@ -835,27 +846,18 @@
           '<label class="f" for="mStore">Store</label><input type="text" id="mStore" value="' + esc(o.store || "") + '" placeholder="e.g. Sobeys" autocomplete="off" />' +
           '<label class="f" for="mAmt">Total — the big number at the bottom</label><input type="text" id="mAmt" inputmode="decimal" placeholder="0.00" value="' + esc(o.amt || "") + '" />' +
           '<label class="f" for="mDate">Date</label><input type="text" id="mDate" value="' + esc(o.date || todayStr()) + '" />' +
-          '<p style="margin-top:14px"><strong>What kind of place is it?</strong></p><div class="choice-grid" id="mCats">' +
-          ReceiptEngine.TAX_CATEGORIES.map(function (cc) {
-            return '<button type="button" data-cat="' + cc.id + '" class="' + (cc.id === o.cat ? "sel" : "") + '" onclick="pickManualCat(\'' + cc.id + '\')">' + esc(cc.name) + "</button>";
-          }).join("") + "</div>" +
           '<div class="btn-row"><button class="goldb" onclick="fileManual()">File it</button><button class="plain" onclick="closeSheet()">Not now</button></div>';
       }
       function openManualSheet(img) {
-        checkTax = null;
-        openSheet(entrySheet({ img: img, heading: "That one didn't read", blurb: "No worry — two quick things and it's filed. The picture is still kept.", store: "", amt: "", date: todayStr(), cat: "other" }));
+        checkTax = null; manualAuto = true;
+        openSheet(entrySheet({ img: img, heading: "That one didn't read", blurb: "No worry — two quick things and it's filed. The picture is still kept, and the app sorts it into its column by itself.", store: "", amt: "", date: todayStr(), cat: "other" }));
       }
       function openCheckSheet(p, cat, img) {
         /* if the person leaves the total exactly as read, the tax that
            was read rides along; a changed total starts the tax fresh */
         checkTax = { total: p.total, taxTotal: p.taxTotal, gst: p.gst, hst: p.hst, pst: p.pst, qst: p.qst, subtotal: p.subtotal };
-        openSheet(entrySheet({ img: img, heading: "Did I read it right?", blurb: "This one was hard to read, so check my numbers against the picture. Fix anything that's off — then it files, and it remembers this store for next time.", store: p.store === "Receipt" ? "" : p.store, amt: (p.total / 100).toFixed(2), date: p.date || todayStr(), cat: cat.categoryId }));
-      }
-      function pickManualCat(id) {
-        manualCat = id;
-        Array.prototype.forEach.call(document.querySelectorAll("#mCats button"), function (b) {
-          b.classList.toggle("sel", b.getAttribute("data-cat") === id);
-        });
+        manualAuto = false;
+        openSheet(entrySheet({ img: img, heading: "Did I read it right?", blurb: "This one was hard to read, so check my numbers against the picture. Fix anything that's off — then it files itself.", store: p.store === "Receipt" ? "" : p.store, amt: (p.total / 100).toFixed(2), date: p.date || todayStr(), cat: cat.categoryId }));
       }
       function fileManual() {
         var store = ($("mStore").value || "").trim();
@@ -864,14 +866,17 @@
         if (!total) { toast("Add the total — the big number at the bottom."); return; }
         var date = ReceiptEngine.parseDate($("mDate").value) || todayStr();
         var kept = (checkTax && total === checkTax.total) ? checkTax : null;
-        var r = { id: uid("r"), store: store, date: date, total: total, taxTotal: kept ? kept.taxTotal : 0, gst: kept ? kept.gst : 0, hst: kept ? kept.hst : 0, pst: kept ? kept.pst : 0, qst: kept ? kept.qst : 0, subtotal: kept ? kept.subtotal : total, categoryId: manualCat, img: manualImg };
+        /* no column is ever picked here either: a hand-typed receipt is
+           sorted by the app from the store name, and a checked read keeps
+           the column the reader already chose */
+        var catId = manualAuto ? ReceiptEngine.categorize(store, S.memory, "").categoryId : manualCat;
+        var r = { id: uid("r"), store: store, date: date, total: total, taxTotal: kept ? kept.taxTotal : 0, gst: kept ? kept.gst : 0, hst: kept ? kept.hst : 0, pst: kept ? kept.pst : 0, qst: kept ? kept.qst : 0, subtotal: kept ? kept.subtotal : total, categoryId: catId, img: manualImg };
         checkTax = null;
         S.receipts.push(r);
         if (r.date) S.year = Number(r.date.slice(0, 4));
-        S.memory[ReceiptEngine.merchantKey(store)] = manualCat;
         save(); closeSheet();
         if (currentScreen !== "home") go("home"); else renderHome();
-        toast("Filed: " + store + " — " + money(total) + " under " + ReceiptEngine.categoryById(manualCat).name + ".");
+        toast("Filed: " + store + " — " + money(total) + ".");
       }
 
       /* ============ THE TAX STATEMENT ============ */
@@ -1065,7 +1070,7 @@
       }
       function wipeConfirm() { S = defaultState(); save(); closeSheet(); go("home"); toast("Erased. A clean start."); }
 
-      var RENDER = { home: renderHome, column: renderColumn, statement: renderStatement, settings: renderSettings };
+      var RENDER = { home: renderHome, statement: renderStatement, settings: renderSettings };
       $("btnSnap").addEventListener("click", snap);
       $("btnStatement").addEventListener("click", function () { go("statement"); });
       $("btnSettings").addEventListener("click", function () { go("settings"); });
