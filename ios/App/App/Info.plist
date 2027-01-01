@@ -12,6 +12,8 @@
 	<string>Take pictures of receipts so the app can read them and sort them for your taxes. The pictures stay on your phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Receipt Organizer uses your photos so you can pick a picture of a receipt to file away.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

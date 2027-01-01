@@ -706,7 +706,11 @@
       var camBusy = false;
       /* capture="environment" is what makes the phone open its CAMERA on this
          input instead of the Photo Library / Take Photo / Choose File sheet —
-         Carson's order (Dec 27, 2026): snap means the camera, directly. */
+         Carson's order (Dec 27, 2026): snap means the camera, directly.
+         Since Build 4 (Jan 1, 2027) this input is ONLY the browser road and
+         the "Pick a picture instead" button's road — in the app, the Camera
+         button goes through the camera plugin with source CAMERA and never
+         lands here. */
       function pickFile() {
         var inp = $("camPick");
         if (!inp) {
@@ -722,7 +726,12 @@
         if (camBusy) return;
         var Cap = window.Capacitor;
         var Cam = Cap && Cap.Plugins && Cap.Plugins.Camera;
-        if (Cam && Cap.isNativePlatform && Cap.isNativePlatform()) {
+        var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+        if (native && Cam) {
+          /* source "CAMERA", never "PROMPT": the camera plugin's own default
+             is the PROMPT chooser sheet (Take Photo / Photo Library / …) —
+             Carson's order (Jan 1, 2027): hit Camera, get the camera,
+             directly, every time, no choosing. */
           Cam.getPhoto({ quality: 80, resultType: "dataUrl", source: "CAMERA", width: 1600 }).then(function (res) {
             if (res && res.dataUrl) downscale(res.dataUrl, processImage);
             else toast("The camera did not hand back a picture. Try again.");
@@ -733,6 +742,13 @@
               openSheet("<h3>The camera would not open</h3><p>If the camera is switched off for this app, turn it on in Settings — or pick the picture instead; it reads the same way.</p><div class=\"btn-row\"><button onclick=\"closeSheet();pickFile()\">Pick a picture instead</button><button class=\"plain\" onclick=\"closeSheet()\">Close</button></div>");
             } else toast("The camera would not open. Try again.");
           });
+        } else if (native) {
+          /* In the real app but the camera plugin did not answer: say so.
+             NEVER fall silently into the file chooser sheet (Take Photo /
+             Photo Library / Choose File) — that detour is exactly what
+             Carson struck down. Picking a picture stays available, but only
+             as the person's own tap on this sheet's own button. */
+          openSheet("<h3>The camera would not open</h3><p>Something is wrong with the camera in the app. You can pick the picture instead; it reads the same way.</p><div class=\"btn-row\"><button onclick=\"closeSheet();pickFile()\">Pick a picture instead</button><button class=\"plain\" onclick=\"closeSheet()\">Close</button></div>");
         } else pickFile();
       }
       function readImageFile(f) {
