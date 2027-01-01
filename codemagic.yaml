@@ -28,7 +28,7 @@ workflows:
         XCODE_PROJECT: "ios/App/App.xcodeproj"   # Capacitor 8: SPM project, no .xcworkspace, no CocoaPods
         XCODE_SCHEME: "App"
         BUNDLE_ID: "com.victoryontherock.receiptorganizer"
-        APP_STORE_APPLE_ID: "0"   # <-- replace with the Receipt Organizer ASC record's Apple ID once the record exists
+        APP_STORE_APPLE_ID: "6854943487"   # Victory Receipt Organizer ASC record, created Dec 31, 2026
       node: 22
     scripts:
       - name: Install dependencies
